@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:servicenow="http://www.mulesoft.org/schema/mule/servicenow"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/servicenow http://www.mulesoft.org/schema/mule/servicenow/current/mule-servicenow.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<servicenow:config name="ServiceNow_Config" doc:name="ServiceNow Config" doc:id="25d927d8-606d-401d-836c-5e5c70602970" >
+		<servicenow:basic-connection username="admin" password="=WXeuN4e6f+S" serviceAddress="https://dev356760.service-now.com" serviceNowVersion="YOKOHAMA" />
+	</servicenow:config>
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="cccfce85-dab4-45f1-a6e1-4d5cd64a920c" >
+		<http:listener-connection host="0.0.0.0" port="8082" />
+	</http:listener-config>
+	<configuration-properties doc:name="Configuration properties" doc:id="8359d28d-c253-4c94-9096-ee5c90ff81bf" file="${env}.yaml" />
+	<flow name="sysFlow" doc:id="f546b8a5-28e8-4bd8-8068-8d4eea1d1e9b" >
+		<http:listener doc:name="Listener" doc:id="2868432a-e334-414e-a28e-b921b94faa26" config-ref="HTTP_Listener_config" path="${http.listenerpath}"/>
+		<ee:transform doc:name="Transform Message" doc:id="f326fea6-4a39-4b12-a251-5b2129941694" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/xml
+ns ns0 http://www.service-now.com/incident
+---
+{
+	ns0#insert: {
+		caller_id: payload.caller_id,
+		category: payload.category,
+		subcategory: payload.subcategory,
+		description: payload.description,
+	}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<servicenow:invoke service="incident" operation="insert" doc:name="Invoke" doc:id="b6a8aa2f-5d6e-458e-8829-f5f293b6b6dc" config-ref="ServiceNow_Config"/>
+		<ee:transform doc:name="Transform Message" doc:id="e6cbff98-72ba-4641-b775-fb0183facd2a" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="f9ba9962-a14c-4beb-bb44-caccd1e42aca" message="#[payload]"/>
+	</flow>
+</mule>
